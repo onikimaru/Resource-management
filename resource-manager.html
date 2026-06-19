@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Resource Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#f0f4f8;color:#1a2332;font-size:13px}
+:root{
+  --blue:#1565c0;--blue2:#1976d2;--blue3:#42a5f5;--blue-light:#e3f0ff;--blue-pale:#f0f6ff;
+  --navy:#0d1b2e;--navy2:#1a2d4a;
+  --gold:#f5a623;--gold2:#ffc107;--gold-light:#fff8e1;
+  --white:#ffffff;--bg:#f0f4f8;--border:#d0dce9;
+  --text:#1a2332;--text2:#4a6080;--text3:#8099b3;
+  --green:#1a7a4a;--red:#b71c1c;--orange:#e65100;
+}
+/* TOPBAR */
+.topbar{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;height:58px;display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:300;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.logo-wrap{display:flex;align-items:center;gap:12px}
+.logo-box{background:var(--blue2);color:#fff;font-size:13px;font-weight:900;padding:6px 13px;border-radius:6px;letter-spacing:.5px;text-transform:uppercase;border:2px solid var(--gold)}
+.logo-text{font-size:15px;font-weight:700;color:#fff}
+.logo-sub{font-size:10px;color:#a0b4cc;margin-top:1px}
+.nav{margin-left:auto;display:flex;gap:3px}
+.nav-btn{background:none;border:none;color:#a0b4cc;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:.15s}
+.nav-btn:hover{color:#fff;background:rgba(255,255,255,.12)}
+.nav-btn.active{color:var(--navy);background:var(--gold);font-weight:800}
+
+/* LAYOUT */
+.content{padding:22px 24px;max-width:1800px;margin:0 auto}
+.page{display:none}.page.active{display:block}
+.page-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.page-title{font-size:20px;font-weight:800;color:var(--navy)}
+.page-title span{font-size:12px;font-weight:500;color:var(--text2);margin-left:8px}
+
+/* STAT STRIP */
+.stat-strip{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.stat{background:var(--white);border-radius:10px;padding:13px 16px;box-shadow:0 1px 4px rgba(0,0,0,.07);min-width:110px;cursor:pointer;border:2px solid transparent;transition:.2s;border-left:4px solid var(--blue2)}
+.stat:hover,.stat.sel{border-color:var(--blue2);background:var(--blue-light);box-shadow:0 4px 12px rgba(21,101,192,.15)}
+.stat-n{font-size:26px;font-weight:800;color:var(--blue2);line-height:1}
+.stat-l{font-size:10px;color:var(--text2);margin-top:3px;font-weight:600}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.search{flex:1;min-width:220px;padding:9px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;background:var(--white)}
+.search:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(21,101,192,.1)}
+.fsel{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:var(--white);outline:none;cursor:pointer}
+.fsel:focus{border-color:var(--blue2)}
+.btn{padding:9px 16px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:var(--blue2);color:#fff}.btn-primary:hover{background:var(--blue)}
+.btn-success{background:var(--green);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-danger{background:#c62828;color:#fff}
+.btn-ghost{background:#f1f5f9;color:#334155;border:1px solid var(--border)}.btn-ghost:hover{background:#e2e8f0}
+
+/* TABLE */
+.tbl-wrap{background:var(--white);border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:var(--navy2);color:#fff;padding:11px 10px;text-align:left;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;position:sticky;top:0;z-index:5}
+td{padding:9px 10px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+tr:hover td{background:var(--blue-pale)}
+tr.edit-row td{background:#e8f2ff!important}
+.no-data td{text-align:center;padding:48px;color:var(--text3)}
+
+.stream-tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.role-tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:600;background:#eef2f7;color:var(--navy2)}
+.status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%}
+.notify-badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10px;font-weight:700}
+.nb-red{background:#ffebee;color:#c62828}
+.nb-yellow{background:#fff8e1;color:#e65100}
+.nb-green{background:#e8f5e9;color:#1a7a4a}
+.perm{color:#1a7a4a;font-weight:600;font-size:11px}
+.exp{color:#c62828;font-weight:600}
+.vacant-name{color:#c62828;font-weight:700}
+
+.iinput{width:100%;padding:3px 6px;border:1.5px solid #90b8e8;border-radius:4px;font-size:11px;outline:none}
+.iinput:focus{border-color:var(--blue2)}
+.isel{width:100%;padding:3px 5px;border:1.5px solid #90b8e8;border-radius:4px;font-size:11px;background:#fff;outline:none;cursor:pointer}
+.actions{display:flex;gap:4px}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:720px;max-width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-hdr{padding:18px 24px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;background:var(--navy2);border-radius:14px 14px 0 0}
+.modal-title{font-size:15px;font-weight:800;color:#fff}
+.modal-x{background:none;border:none;font-size:22px;cursor:pointer;color:#a0b4cc;line-height:1}
+.modal-body{padding:20px 24px}
+.modal-ftr{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fgf{grid-column:1/-1}
+.fl{display:flex;flex-direction:column;gap:5px}
+.flabel{font-size:11px;font-weight:700;color:#374151}
+.finput{padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;outline:none;width:100%}
+.finput:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(21,101,192,.08)}
+.fcheck{display:flex;align-items:center;gap:7px;padding-top:6px}
+.finput-hint{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* TABS */
+.tab-row{display:flex;gap:3px;background:var(--white);border-radius:11px 11px 0 0;border:1px solid var(--border);border-bottom:none;padding:12px 18px 0;flex-wrap:wrap}
+.tab{padding:9px 18px;border-radius:7px 7px 0 0;font-size:12px;font-weight:700;cursor:pointer;border:1px solid transparent;border-bottom:none;color:var(--text2);background:none;transition:.15s}
+.tab.active{background:#fff;color:var(--blue);border-color:var(--border);border-bottom:3px solid var(--blue);margin-bottom:-1px;font-weight:800}
+.tab:hover:not(.active){background:#f0f4f8}
+.rpanel{display:none}.rpanel.active{display:block}
+.rcard{background:var(--white);border-radius:0 0 12px 12px;border:1px solid var(--border);overflow:hidden}
+
+/* DASHBOARD STRIP */
+.dash-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;padding:16px 18px;background:#fafbfd;border-bottom:1px solid var(--border)}
+.dc{background:#fff;border-radius:9px;padding:11px 14px;border-left:4px solid var(--blue2);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.dc-n{font-size:22px;font-weight:800;color:var(--blue2);line-height:1}
+.dc-l{font-size:10px;color:var(--text2);margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.dc.gold{border-left-color:var(--gold)}.dc.gold .dc-n{color:#b8860b}
+.dc.green{border-left-color:var(--green)}.dc.green .dc-n{color:var(--green)}
+.dc.orange{border-left-color:var(--orange)}.dc.orange .dc-n{color:var(--orange)}
+.dc.navy{border-left-color:var(--navy2)}.dc.navy .dc-n{color:var(--navy2)}
+.dc.alert{border-left-color:#c62828}.dc.alert .dc-n{color:#c62828}
+.dc.teal{border-left-color:#00695c}.dc.teal .dc-n{color:#00695c}
+
+/* ROLE BARS */
+.role-bars{padding:12px 18px;background:#fafbfd;border-bottom:1px solid var(--border);display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.rbar-label{font-size:11px;font-weight:700;color:var(--text);white-space:nowrap}
+.rbar-group{display:flex;gap:10px;flex-wrap:wrap}
+.rbar-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.rbar-dot{width:10px;height:10px;border-radius:50%}
+.rbar-val{font-weight:700;color:var(--navy2)}
+
+/* COMPANY DASHBOARD */
+.co-dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;border-top:1px solid var(--border)}
+.co-group{padding:16px 18px;border-right:1px solid var(--border)}
+.co-group:last-child{border-right:none}
+.co-title{font-size:11px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid var(--blue2)}
+.co-item{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f0f4f8}
+.co-item:last-child{border-bottom:none}
+.co-name{font-size:12px;color:var(--text)}
+.co-cnt{font-size:13px;font-weight:800;color:var(--blue2)}
+.co-bar{height:4px;background:var(--blue-light);border-radius:2px;margin-top:3px;overflow:hidden}
+.co-bar-fill{height:100%;background:var(--blue2);border-radius:2px;transition:.3s}
+
+/* FILTER */
+.rfilter{padding:12px 18px;background:#fafbfd;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rlabel{font-size:11px;font-weight:700;color:var(--text)}
+
+/* REPORT TABLE */
+.rtbl-wrap{overflow-x:auto;max-height:500px;overflow-y:auto}
+.rtbl{width:100%;border-collapse:collapse;font-size:12px}
+.rtbl thead{position:sticky;top:0;z-index:10}
+.rtbl th{background:var(--navy2);color:#fff;padding:10px 10px;font-size:10.5px;font-weight:700;border:1px solid #2d3a5a;text-align:center;white-space:nowrap}
+.rtbl th.l{text-align:left}
+.rtbl td{padding:8px 10px;border:1px solid #e8eef5;text-align:center}
+.rtbl td.l{text-align:left}
+.rtbl tr:nth-child(even) td{background:#fafbfd}
+.rtbl tr:hover td{background:var(--blue-pale)}
+.rtbl .gtrow td{background:#e3f0ff!important;font-weight:800;color:var(--blue)}
+.rtbl .strow td{background:#e8f5e9!important;font-weight:700;color:var(--green)}
+.nval{color:var(--blue);font-weight:700}
+.nzero{color:#ccd8e8}
+
+/* DATA CHECK */
+.chk-section{background:#fff;border-radius:11px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:14px;overflow:hidden}
+.chk-hdr{padding:13px 18px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.chk-hdr.ok{background:#e8f5e9;color:#1a5c2e}
+.chk-hdr.warn{background:#fff8e1;color:#6d4c00}
+.chk-hdr.err{background:#ffebee;color:#8b0000}
+.chk-body{display:none}.chk-body.open{display:block}
+.chk-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.chk-tbl th{background:#f5f7fa;padding:8px 12px;text-align:left;font-weight:700;font-size:11px;border-bottom:1px solid var(--border);color:var(--text)}
+.chk-tbl td{padding:8px 12px;border-bottom:1px solid #f0f4f8}
+.chk-tbl tr:hover td{background:#fafbfd}
+.it-warn{background:#fff8e1;color:#6d4c00;display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}
+.it-info{background:var(--blue-light);color:var(--blue);display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:16px}
+.sc{border-radius:9px;padding:14px;text-align:center}
+.sc .sn{font-size:28px;font-weight:800;line-height:1}
+.sc .sl{font-size:10px;margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.sc-info{background:#e3f0ff;color:var(--blue)}
+.sc-ok{background:#e8f5e9;color:var(--green)}
+.sc-warn{background:#fff8e1;color:#6d4c00}
+.sc-err{background:#ffebee;color:#c62828}
+.arr{margin-left:auto;font-size:11px;transition:.25s;display:inline-block}
+.arr.open{transform:rotate(180deg)}
+@media(max-width:700px){.fg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo-wrap">
+    <div class="logo-box">CPaXtra</div>
+    <div>
+      <div class="logo-text">QA Resource Manager</div>
+      <div class="logo-sub">Squad &amp; Stream Workforce · 78 Members</div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showPage('resources',this)">📋 Resources</button>
+    <button class="nav-btn" onclick="showPage('reports',this)">📊 Reports</button>
+    <button class="nav-btn" onclick="showPage('datacheck',this)">🔍 Data Check</button>
+  </div>
+</div>
+
+<!-- ══ RESOURCES ══ -->
+<div id="page-resources" class="page active content">
+  <div class="page-hdr">
+    <div class="page-title">Resource Directory <span id="rec-count"></span></div>
+    <button class="btn btn-primary" onclick="openAdd()">+ Add Member</button>
+  </div>
+  <div class="stat-strip" id="stat-strip"></div>
+  <div class="toolbar">
+    <input class="search" id="srch" placeholder="🔍  Search name, stream, squad, lead, company…" oninput="renderTable()">
+    <select class="fsel" id="fstream" onchange="renderTable()"><option value="">All Streams</option></select>
+    <select class="fsel" id="fstatus" onchange="renderTable()">
+      <option value="">All Status</option><option>Active</option><option>Inactive</option><option>Probation</option>
+    </select>
+    <select class="fsel" id="frole" onchange="renderTable()"><option value="">All Roles</option></select>
+    <select class="fsel" id="fqlead" onchange="renderTable()"><option value="">All Squad Leads</option></select>
+    <select class="fsel" id="frtype" onchange="renderTable()">
+      <option value="">All Resource Types</option>
+      <option value="Lotuss">🏢 Lotuss (Internal)</option>
+      <option value="Lotuss OS">🔵 Lotuss OS</option>
+      <option value="MS">🟣 MS (Managed Service)</option>
+    </select>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>#</th><th>Stream</th><th>Squad</th><th style="min-width:180px">Squad Definition</th>
+        <th>Squad Lead</th><th>QA Name</th><th>Role</th><th>Company</th>
+        <th>Status</th><th>Contract Start</th><th>Contract End</th>
+        <th>Notify Date</th><th>Probation</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="tbl-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ REPORTS ══ -->
+<div id="page-reports" class="page content">
+  <div class="page-hdr"><div class="page-title">Reports</div></div>
+  <div class="tab-row">
+    <button class="tab active" onclick="showRpt('r1',this)">👥 HC by Squad &amp; Stream</button>
+    <button class="tab" onclick="showRpt('r2',this)">📅 Contract Expiry (Count)</button>
+    <button class="tab" onclick="showRpt('r3',this)">📋 Contract Expiry (Detail)</button>
+    <button class="tab" onclick="showRpt('r4',this)">🏢 QA by Company Type</button>
+  </div>
+
+  <!-- R1 -->
+  <div id="rpt-r1" class="rpanel active">
+    <div class="rcard">
+      <div id="r1dash" class="dash-row"></div>
+      <div id="r1rolebars" class="role-bars"></div>
+      <div class="rfilter">
+        <span class="rlabel">Status:</span>
+        <select class="fsel" id="r1status" onchange="renderR1()"><option value="">All</option><option>Active</option><option>Inactive</option><option>Probation</option></select>
+        <span class="rlabel">Stream:</span>
+        <select class="fsel" id="r1stream" onchange="renderR1()"><option value="">All</option></select>
+        <span id="r1total" style="margin-left:auto;font-size:12px;color:var(--text2)"></span>
+      </div>
+      <div class="rtbl-wrap">
+        <table class="rtbl"><thead><tr>
+          <th class="l" style="min-width:140px">Stream</th>
+          <th class="l" style="min-width:100px">Squad</th>
+          <th class="l" style="min-width:250px">Squad Definition</th>
+          <th style="min-width:50px">HC</th>
+          <th style="min-width:60px">Vacant</th>
+        </tr></thead><tbody id="r1body"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- R2 -->
+  <div id="rpt-r2" class="rpanel">
+    <div class="rcard">
+      <div id="r2dash" class="dash-row"></div>
+      <div id="r2rolebars" class="role-bars"></div>
+      <div class="rfilter">
+        <span class="rlabel">Year:</span>
+        <select class="fsel" id="r2year" onchange="renderR2()"><option>2026</option><option>2027</option><option>2028</option></select>
+        <span class="rlabel">Month:</span>
+        <select class="fsel" id="r2month" onchange="renderR2()">
+          <option value="">All Months</option>
+          <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option>
+          <option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option>
+          <option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+        </select>
+        <span class="rlabel">Stream:</span>
+        <select class="fsel" id="r2stream" onchange="renderR2()"><option value="">All</option></select>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)">Permanent contracts excluded</span>
+      </div>
+      <div class="rtbl-wrap" id="r2wrap"></div>
+    </div>
+  </div>
+
+  <!-- R3 -->
+  <div id="rpt-r3" class="rpanel">
+    <div class="rcard">
+      <div id="r3dash" class="dash-row"></div>
+      <div id="r3rolebars" class="role-bars"></div>
+      <div class="rfilter">
+        <span class="rlabel">Year:</span>
+        <select class="fsel" id="r3year" onchange="renderR3()"><option>2026</option><option>2027</option><option>2028</option></select>
+        <span class="rlabel">Month:</span>
+        <select class="fsel" id="r3month" onchange="renderR3()">
+          <option value="">All Months</option>
+          <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option>
+          <option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option>
+          <option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
+        </select>
+        <span class="rlabel">Stream:</span>
+        <select class="fsel" id="r3stream" onchange="renderR3()"><option value="">All</option></select>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3)">🔴 Notify overdue &nbsp;🟡 ≤30 days &nbsp;🟢 On track</span>
+      </div>
+      <div class="rtbl-wrap">
+        <table class="rtbl">
+          <thead><tr>
+            <th class="l" style="min-width:140px">Stream</th>
+            <th class="l" style="min-width:160px">Squad / Definition</th>
+            <th style="min-width:60px">Month</th>
+            <th class="l" style="min-width:180px">QA Name</th>
+            <th style="min-width:100px">Role</th>
+            <th style="min-width:100px">Contract End</th>
+            <th style="min-width:100px">Notify Date</th>
+          </tr></thead>
+          <tbody id="r3body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- R4 QA by Company Type -->
+  <div id="rpt-r4" class="rpanel">
+    <div class="rcard">
+      <div id="r4dash" class="dash-row"></div>
+      <div id="r4rolebars" class="role-bars"></div>
+      <div class="rfilter">
+        <span class="rlabel">Stream:</span>
+        <select class="fsel" id="r4stream" onchange="renderR4()"><option value="">All Streams</option></select>
+        <span class="rlabel">Status:</span>
+        <select class="fsel" id="r4status" onchange="renderR4()"><option value="">All</option><option>Active</option><option>Inactive</option><option>Probation</option></select>
+        <span id="r4total" style="margin-left:auto;font-size:12px;color:var(--text2)"></span>
+      </div>
+      <div id="r4codash" class="co-dash"></div>
+      <div class="rtbl-wrap">
+        <table class="rtbl"><thead><tr>
+          <th class="l" style="min-width:140px">Stream</th>
+          <th class="l" style="min-width:100px">Squad</th>
+          <th class="l" style="min-width:160px">QA Name</th>
+          <th style="min-width:80px">Company</th>
+          <th style="min-width:80px">Emp Type</th>
+          <th style="min-width:80px">Role</th>
+          <th style="min-width:70px">Status</th>
+        </tr></thead>
+        <tbody id="r4body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DATA CHECK ══ -->
+<div id="page-datacheck" class="page content">
+  <div class="page-hdr">
+    <div class="page-title">Data Verification <span>78 records · Cross-checked against business rules</span></div>
+  </div>
+  <div id="check-content"></div>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="modal-title">Add New Resource</div>
+      <button class="modal-x" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg">
+        <div class="fl"><label class="flabel">Stream *</label><select class="finput" id="m-stream"></select></div>
+        <div class="fl"><label class="flabel">Squad</label><input class="finput" id="m-squad"></div>
+        <div class="fl fgf"><label class="flabel">Squad Definition</label><input class="finput" id="m-def"></div>
+        <div class="fl"><label class="flabel">Squad Lead</label><input class="finput" id="m-lead"></div>
+        <div class="fl"><label class="flabel">QA Name *</label><input class="finput" id="m-qa"></div>
+        <div class="fl"><label class="flabel">Role</label><select class="finput" id="m-role"></select></div>
+        <div class="fl"><label class="flabel">OS Company</label><select class="finput" id="m-co"></select></div>
+        <div class="fl"><label class="flabel">Emp Status</label>
+          <select class="finput" id="m-status"><option>Active</option><option>Inactive</option><option>Probation</option></select>
+        </div>
+        <div class="fl"><label class="flabel">Contract Start</label><input class="finput" type="date" id="m-start"></div>
+        <div class="fl"><label class="flabel">Contract End</label>
+          <input class="finput" type="date" id="m-end" oninput="autoNotify('m-end','m-notify')">
+          <div class="finput-hint">📌 Notify date will auto-fill (end − 40 days)</div>
+        </div>
+        <div class="fl fgf"><label class="flabel">Notify Extend Date <span style="font-weight:400;color:var(--text3)">(auto-calculated)</span></label>
+          <input class="finput" type="date" id="m-notify">
+        </div>
+        <div class="fl"><label class="flabel">Probation</label>
+          <div class="fcheck"><input type="checkbox" id="m-prob" style="width:15px;height:15px"><span>In probation period</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveModal()">Add Resource</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RAW = [{"id": 1, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Aithiya Noipitak", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "AI x Automate"}, {"id": 2, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Anupol Hanrit", "role": "Sr.Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "AI x Automate"}, {"id": 3, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Atit Pengpanya", "role": "Software QA", "osCompany": "Techloft", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 4, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Khongkhunanat Phithaknaralert", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "AI x Automate"}, {"id": 5, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Onica Srivicha", "qaName": "Natchapon Wanichkamonnan", "role": "QA Lead", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "AI x Automate"}, {"id": 6, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Rachanon Nunnasang", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "AI x Automate"}, {"id": 7, "stream": "AI x Automate", "squad": "AI x Automate", "squadDefinition": "AI x Automate", "squadLead": "Natchapon Wanichkamonnan", "qaName": "Sarayut Duangarpai", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 8, "stream": "Commercial#1", "squad": "Squad1.2", "squadDefinition": "[Commercials-SQ1.2] Commercial Profitability & Revenue Protection - Price & Promotion", "squadLead": "Nawarat Limapiruk", "qaName": "Worakhun Pichetlermanwong", "role": "Sr.Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Commercial"}, {"id": 9, "stream": "Commercial#1", "squad": "Squad1.2", "squadDefinition": "[Commercials-SQ1.2] Commercial Profitability & Revenue Protection - Price & Promotion", "squadLead": "Nawarat Limapiruk", "qaName": "Kawisara Jandee", "role": "Sr.Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Commercial"}, {"id": 10, "stream": "Commercial#1", "squad": "Squad1.1", "squadDefinition": "[Commercials-SQ1.1] Commercial Profitability & Revenue Protection - Revenue", "squadLead": "Onica Srivicha", "qaName": "Nawarat Limapiruk", "role": "Sr.Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Commercial"}, {"id": 11, "stream": "Commercial#1", "squad": "Squad1.1", "squadDefinition": "[Commercials-SQ1.1] Commercial Profitability & Revenue Protection - Revenue", "squadLead": "Nawarat Limapiruk", "qaName": "Pawinee Suksai", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Commercial"}, {"id": 12, "stream": "Commercial#1", "squad": "Squad1.3", "squadDefinition": "[Commercials-SQ1.3] Commercial Profitability & Revenue Protection – Supplier Ecosystem", "squadLead": "Nawarat Limapiruk", "qaName": "Phrueksachat Yaokul", "role": "Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Commercial"}, {"id": 13, "stream": "Commercial#1", "squad": "Squad1.3", "squadDefinition": "[Commercials-SQ1.3] Commercial Profitability & Revenue Protection – Supplier Ecosystem", "squadLead": "Nawarat Limapiruk", "qaName": "Poomsit Khunngammengpak", "role": "Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Commercial"}, {"id": 14, "stream": "Commercial#1", "squad": "Squad1.1", "squadDefinition": "[Commercials-SQ1.1] Commercial Profitability & Revenue Protection - Revenue", "squadLead": "Nawarat Limapiruk", "qaName": "Tonichi Limroongruang", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Turn Key"}, {"id": 15, "stream": "Commercial#2", "squad": "Squad2.1", "squadDefinition": "[Commercials-SQ2.1] Space Intelligence & Inventory Precision - SRD", "squadLead": "Chartnarong Keawkrichakorn", "qaName": "Adchanont Thussananuprom", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store"}, {"id": 16, "stream": "Commercial#2", "squad": "Squad2.1", "squadDefinition": "[Commercials-SQ2.1] Space Intelligence & Inventory Precision - SRD", "squadLead": "Onica Srivicha", "qaName": "Chartnarong Keawkrichakorn", "role": "QA Lead", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 17, "stream": "Commercial#2", "squad": "Squad2.2", "squadDefinition": "[Commercials-SQ2.2] Space Intelligence & Inventory Precision – Inventory", "squadLead": "Chartnarong Keawkrichakorn", "qaName": "Vacant -  Phansis Arjthanee", "role": "Software QA", "osCompany": "MS-CGP", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Commercial"}, {"id": 18, "stream": "Commercial#2", "squad": "Squad2.1", "squadDefinition": "[Commercials-SQ2.1] Space Intelligence & Inventory Precision - SRD", "squadLead": "Chartnarong Keawkrichakorn", "qaName": "Walairat Panchathanamongkol", "role": "Sr.Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 19, "stream": "Commercial#2", "squad": "Squad2.2", "squadDefinition": "[Commercials-SQ2.2] Space Intelligence & Inventory Precision – Inventory", "squadLead": "Chartnarong Keawkrichakorn", "qaName": "Warote Wongpatarajitkul", "role": "Software QA", "osCompany": "MS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Commercial"}, {"id": 20, "stream": "Finance/HR/Mall/Inventory", "squad": "Squad2", "squadDefinition": "[Finance-SQ2] Procure to Pay (P2P) Squad Status Update", "squadLead": "Natcha Poonsritanakoon", "qaName": "Anuwat Bunrueang", "role": "Software QA", "osCompany": "Apar", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 21, "stream": "Finance/HR/Mall/Inventory", "squad": "Squad1", "squadDefinition": "[Finance-SQ1] Order to Cash (OTC) Squad Status Update", "squadLead": "Natcha Poonsritanakoon", "qaName": "Khemjira Siriboon", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 22, "stream": "Finance/HR/Mall/Inventory", "squad": "Squad1", "squadDefinition": "[Finance-SQ1] Order to Cash (OTC) Squad Status Update", "squadLead": "Onica Srivicha", "qaName": "Natcha Poonsritanakoon", "role": "QA Lead", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 23, "stream": "Finance/HR/Mall/Inventory", "squad": "Squad2", "squadDefinition": "[Finance-SQ2] Procure to Pay (P2P) Squad Status Update", "squadLead": "Natcha Poonsritanakoon", "qaName": "Supawita Danderm", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 24, "stream": "Finance/HR/Mall/Inventory", "squad": "E2E Finance", "squadDefinition": "Pool for E2E", "squadLead": "Natcha Poonsritanakoon", "qaName": "Vacant - Sutida Noosen", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-07-31", "notifyExtendDate": "2026-06-21", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 25, "stream": "Finance/HR/Mall/Inventory", "squad": "Squad3", "squadDefinition": "[Finance-SQ3] Fixed Asset/Inventory/GL & Reporting (FAGL) Squad Status Update", "squadLead": "Natcha Poonsritanakoon", "qaName": "Vacant - Wantana Pungyu", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-14", "notifyExtendDate": "2026-07-05", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 26, "stream": "HR/Mall", "squad": "Squad2", "squadDefinition": "[HR/Mall] Squad 2: Mall1", "squadLead": "Natcha Poonsritanakoon", "qaName": "Jiraporn Pattasing", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 27, "stream": "HR/Mall", "squad": "Squad1", "squadDefinition": "[HR/Mall] Squad 1: HR", "squadLead": "Natcha Poonsritanakoon", "qaName": "Vacant -  Nantachai Nakdilok", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-07-31", "notifyExtendDate": "2026-06-21", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 28, "stream": "HR/Mall", "squad": "Squad3", "squadDefinition": "[HR/Mall] Squad 3: Mall2", "squadLead": "Natcha Poonsritanakoon", "qaName": "Vacant - kritsada.suwannasing?", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 29, "stream": "Share Service", "squad": "Share Service", "squadDefinition": "nan", "squadLead": "nan", "qaName": "Onica Srivicha", "role": "Sr.Manager", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Share Service"}, {"id": 30, "stream": "Store", "squad": "Squad4", "squadDefinition": "[Store] Squad 4: New Business & B2B", "squadLead": "Laddawan Chothiranpanit", "qaName": "Anuchit Saelo", "role": "Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Customer"}, {"id": 31, "stream": "Store", "squad": "E2E Store", "squadDefinition": "Pool for E2E", "squadLead": "Yuttapong Pattanaprae", "qaName": "Kanyarat Kantawong", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 32, "stream": "Store", "squad": "LDD", "squadDefinition": "LDD", "squadLead": "Yuttapong Pattanaprae", "qaName": "Nathaphong Chongyu", "role": "Sr.Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 33, "stream": "Store", "squad": "Squad2", "squadDefinition": "[Store] Squad 2: Sale Checkout", "squadLead": "Yuttapong Pattanaprae", "qaName": "Parinya Kitiburt", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 34, "stream": "Store", "squad": "Squad1", "squadDefinition": "[Store] Squad 1 : Store Stock", "squadLead": "Natcha Poonsritanakoon", "qaName": "Pontida Senthong", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 35, "stream": "Store", "squad": "Squad3", "squadDefinition": "[Store] Squad 3: Price Label & FFTI", "squadLead": "Yuttapong Pattanaprae", "qaName": "Porntiya Seesaipai", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 36, "stream": "Store", "squad": "Squad1", "squadDefinition": "[Store] Squad 1 : Store Stock", "squadLead": "Natcha Poonsritanakoon", "qaName": "Ranchawish Bhiwatsattay", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 37, "stream": "Store", "squad": "Squad1", "squadDefinition": "[Store] Squad 1 : Store Stock", "squadLead": "Natcha Poonsritanakoon", "qaName": "Ratchaneekon Pochumphu", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Finance & Inventory"}, {"id": 38, "stream": "Store", "squad": "Squad3", "squadDefinition": "[Store] Squad 3: Price Label & FFTI", "squadLead": "Yuttapong Pattanaprae", "qaName": "Ruttiyakorn Kulapchot", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store"}, {"id": 39, "stream": "Store", "squad": "Squad2", "squadDefinition": "[Store] Squad 2: Sale Checkout", "squadLead": "Yuttapong Pattanaprae", "qaName": "Sirichai somroob", "role": "Sr.Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 40, "stream": "Store", "squad": "Squad4", "squadDefinition": "[Store] Squad 4: New Business & B2B", "squadLead": "Laddawan Chothiranpanit", "qaName": "Sukrid Osopasit", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 41, "stream": "Store", "squad": "LDD", "squadDefinition": "LDD", "squadLead": "Yuttapong Pattanaprae", "qaName": "Thanandon Maneerod", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 42, "stream": "Store", "squad": "Squad5", "squadDefinition": "[Store] Squad 5: In-Store Bake + Risk Detect", "squadLead": "Yuttapong Pattanaprae", "qaName": "Vacant - Thanawat Meejan", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store"}, {"id": 43, "stream": "Store", "squad": "Squad6", "squadDefinition": "[Store] Squad 6: Retail Service", "squadLead": "Yuttapong Pattanaprae", "qaName": "Vimwipha Muinkan", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 44, "stream": "Store", "squad": "Squad2", "squadDefinition": "[Store] Squad 2: Sale Checkout", "squadLead": "Onica Srivicha", "qaName": "Yuttapong Pattanaprae", "role": "QA Lead", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Store"}, {"id": 45, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Areefeen Samoh", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store-MY"}, {"id": 46, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Chanida Sangchuan", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store-MY"}, {"id": 47, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Chotchai Navasakulkiat", "role": "QA Lead", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-09-30", "notifyExtendDate": "2026-08-21", "probation": false, "_origStream": "Store-MY"}, {"id": 48, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Nalinee Rompopuk", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store-MY"}, {"id": 49, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Natchapon Manachaiprasert", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store-MY"}, {"id": 50, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Pitpiboon Plukjai", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store-MY"}, {"id": 51, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Ponlawat Buntham", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Store-MY"}, {"id": 52, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Onica Srivicha", "qaName": "Siripatcha Soni", "role": "QA Lead", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Store-MY"}, {"id": 53, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Vacant - Suchawadee Aimsamran?", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Store-MY"}, {"id": 54, "stream": "Store-MY", "squad": "Squad MY store", "squadDefinition": "Store-MY", "squadLead": "Siripatcha Soni", "qaName": "Weerawat Pianpanussak", "role": "Software QA", "osCompany": "Playtorium", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Store-MY"}, {"id": 55, "stream": "SupplyChain (SC) Squad team", "squad": "Squad1", "squadDefinition": "[SC-SQ1] Inventory Planning & Availability (Ordering) Squad Status Update", "squadLead": "Yaowapa Laongpraw", "qaName": "Akaraphon Tipsathean", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Fullfillment"}, {"id": 56, "stream": "SupplyChain (SC) Squad team", "squad": "Squad2", "squadDefinition": "[SC-SQ2] Order Execution & Partners Squad Status Update", "squadLead": "Yaowapa Laongpraw", "qaName": "Sitthichok Sanram", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Fullfillment"}, {"id": 57, "stream": "SupplyChain (SC) Squad team", "squad": "Squad3", "squadDefinition": "[SC-SQ3] Supply Chain Operations (Warehouse) Squad Status Update", "squadLead": "Yaowapa Laongpraw", "qaName": "Supanat Boonsaree", "role": "Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Fullfillment"}, {"id": 58, "stream": "SupplyChain (SC) Squad team", "squad": "Squad4", "squadDefinition": "[SC-SQ4] Logistics & Network Flow (Transport ) Squad Status Update", "squadLead": "Yaowapa Laongpraw", "qaName": "Vacant - Patcharida Buasra", "role": "Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-07-31", "notifyExtendDate": "2026-06-21", "probation": false, "_origStream": "Fullfillment"}, {"id": 59, "stream": "SupplyChain (SC) Squad team", "squad": "Squad3", "squadDefinition": "[SC-SQ3] Supply Chain Operations (Warehouse) Squad Status Update", "squadLead": "Yaowapa Laongpraw", "qaName": "Vacant - Suphak Ploenbuppa", "role": "Software QA", "osCompany": "Apar", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Fullfillment"}, {"id": 60, "stream": "SupplyChain (SC) Squad team", "squad": "Squad1", "squadDefinition": "[SC-SQ1] Inventory Planning & Availability (Ordering) Squad Status Update", "squadLead": "Onica Srivicha", "qaName": "Yaowapa Laongpraw", "role": "Sr.Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Fullfillment"}, {"id": 61, "stream": "Vendor Replacement", "squad": "Integration1.1", "squadDefinition": "E invoice", "squadLead": "Laddawan Chothiranpanit", "qaName": "Chidsarut Boonta", "role": "Software QA", "osCompany": "Helius", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Customer"}, {"id": 62, "stream": "Vendor Replacement", "squad": "O2O", "squadDefinition": "O2O Related & sale adapter  - Pool", "squadLead": "Nutchanikan Puphamad", "qaName": "Chinnapaht Kaniknant", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "SOA x O2O"}, {"id": 63, "stream": "Vendor Replacement", "squad": "Integration2.4", "squadDefinition": "SOA Replacement # new", "squadLead": "Onica Srivicha", "qaName": "Laddawan Chothiranpanit", "role": "QA Lead", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 64, "stream": "Vendor Replacement", "squad": "O2O", "squadDefinition": "O2O Related & sale adapter  - Pool", "squadLead": "Nutchanikan Puphamad", "qaName": "Natchanon Thongwichit", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "SOA x O2O"}, {"id": 65, "stream": "Vendor Replacement", "squad": "Integration1.5", "squadDefinition": "FFTI", "squadLead": "Laddawan Chothiranpanit", "qaName": "Nichaphat Kongsap", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 66, "stream": "Vendor Replacement", "squad": "Integration2.1", "squadDefinition": "SOA Replacement # existing", "squadLead": "Onica Srivicha", "qaName": "Nutchanikan Puphamad", "role": "QA Lead", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "SOA x O2O"}, {"id": 67, "stream": "Vendor Replacement", "squad": "Integration2.4", "squadDefinition": "SOA Replacement # new", "squadLead": "Laddawan Chothiranpanit", "qaName": "Nuttapon Phitha", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 68, "stream": "Vendor Replacement", "squad": "Integration1.3", "squadDefinition": "RPE", "squadLead": "Laddawan Chothiranpanit", "qaName": "Phattranit Sinchaithanakit", "role": "Software QA", "osCompany": "Magma", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-12-31", "notifyExtendDate": "2026-11-21", "probation": false, "_origStream": "Customer"}, {"id": 69, "stream": "Vendor Replacement", "squad": "Integration2.1", "squadDefinition": "SOA Replacement # existing", "squadLead": "Nutchanikan Puphamad", "qaName": "Sakkapol Oonyu", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "SOA x O2O"}, {"id": 70, "stream": "Vendor Replacement", "squad": "Integration2.2", "squadDefinition": "SOA Replacement # existing", "squadLead": "Nutchanikan Puphamad", "qaName": "Sornsakol Chunharatchapan", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "SOA x O2O"}, {"id": 71, "stream": "Vendor Replacement", "squad": "Integration2.4", "squadDefinition": "SOA Replacement # new", "squadLead": "Laddawan Chothiranpanit", "qaName": "Supachai Phaohom", "role": "Software QA", "osCompany": "Lotuss-OS", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 72, "stream": "Vendor Replacement", "squad": "Integration2.3", "squadDefinition": "SOA Replacement # new", "squadLead": "Laddawan Chothiranpanit", "qaName": "Tai Jaikla", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 73, "stream": "Vendor Replacement", "squad": "Integration1.2", "squadDefinition": "ECI", "squadLead": "Laddawan Chothiranpanit", "qaName": "Thanida Wichaidit", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 74, "stream": "Vendor Replacement", "squad": "Integration3.1", "squadDefinition": "Non Integration", "squadLead": "Nutchanikan Puphamad", "qaName": "Vacant - Anchalee Jittanupakorn", "role": "Software QA", "osCompany": "Aware", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Fullfillment"}, {"id": 75, "stream": "Vendor Replacement", "squad": "Integration3.1", "squadDefinition": "Non Integration", "squadLead": "Nutchanikan Puphamad", "qaName": "Vacant - Metha Na Narong", "role": "Sr.Software QA", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "Vendor Replacement - Non Integration"}, {"id": 76, "stream": "Vendor Replacement", "squad": "O2O", "squadDefinition": "O2O Related & sale adapter  - Pool", "squadLead": "Nutchanikan Puphamad", "qaName": "Vacant - Nuttavut Saeyea? -- Check if still need this one", "role": "QA Lead", "osCompany": "Doppio", "empStatus": "Active", "contractStartDate": "2026-01-01", "contractEndDate": "2026-08-31", "notifyExtendDate": "2026-07-22", "probation": false, "_origStream": "SOA x O2O"}, {"id": 77, "stream": "Vendor Replacement", "squad": "Integration3.1", "squadDefinition": "Non Integration", "squadLead": "Nutchanikan Puphamad", "qaName": "Ittided Poonkasem", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}, {"id": 78, "stream": "Vendor Replacement", "squad": "Integration2.4", "squadDefinition": "SOA Replacement # new", "squadLead": "Laddawan Chothiranpanit", "qaName": "Yuttana Pangka", "role": "Software QA", "osCompany": "Lotuss", "empStatus": "Active", "contractStartDate": "", "contractEndDate": "2099-12-31", "notifyExtendDate": "", "probation": false, "_origStream": "Customer"}];
+let DATA = RAW.map(r=>({...r}));
+let nextId=79, editingId=null;
+
+const STREAMS = [...new Set(RAW.map(r=>r.stream))].sort();
+const ROLES   = [...new Set(RAW.map(r=>r.role).filter(Boolean))].sort();
+const COS     = [...new Set(RAW.map(r=>r.osCompany).filter(Boolean))].sort();
+const LEADS   = [...new Set(RAW.map(r=>r.squadLead).filter(Boolean))].sort();
+const MONTHS  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Company type classification
+function coType(co){
+  if(!co)return'MS';
+  const c=co.toLowerCase();
+  if(c==='lotuss')return'Lotuss';
+  if(c==='lotuss-os')return'Lotuss OS';
+  return'MS';
+}
+const CO_TYPE_COLORS={'Lotuss':['#1565c0','#e3f0ff'],'Lotuss OS':['#00695c','#e0f2f1'],'MS':['#6a1b9a','#f3e5f5']};
+
+const SC={
+  'AI x Automate':    ['#dbeafe','#1565c0'],
+  'Commercial#1':     ['#fce7f3','#880e4f'],
+  'Commercial#2':     ['#fde8ef','#ad1457'],
+  'Finance/HR/Mall/Inventory':['#e8f5e9','#1b5e20'],
+  'HR/Mall':          ['#e0f7fa','#006064'],
+  'Share Service':    ['#ede7f6','#311b92'],
+  'Store':            ['#fff9c4','#795548'],
+  'Store-MY':         ['#fce4ec','#880e4f'],
+  'SupplyChain (SC) Squad team':['#f3e5f5','#4a148c'],
+  'Vendor Replacement':['#e8f5e9','#1b5e20']
+};
+const ROLE_COLORS={'QA Lead':'#1565c0','Sr.Manager':'#6a1b9a','Sr.Software QA':'#00695c','Software QA':'#2e7d32'};
+
+function stag(s){const c=SC[s]||['#f0f4f8','#334155'];return`<span class="stream-tag" style="background:${c[0]};color:${c[1]}">${s}</span>`}
+function sbadge(s){const col={Active:'#2e7d32',Inactive:'#c62828',Probation:'#e65100'};return`<span class="status-badge"><span class="dot" style="background:${col[s]||'#90a4ae'}"></span>${s}</span>`}
+function fd(d){if(!d)return'<span style="color:#ccd8e8">—</span>';if(d==='2099-12-31')return'<span class="perm">Permanent</span>';return new Date(d)<new Date()?`<span class="exp">${d}</span>`:d}
+function nb(nd){if(!nd)return'<span style="color:#ccd8e8">—</span>';const df=(new Date(nd)-new Date())/86400000;const cl=df<0?'nb-red':df<=30?'nb-yellow':'nb-green';return`<span class="notify-badge ${cl}">${nd}</span>`}
+function qaName(n){return n.toLowerCase().startsWith('vacant')?`<span class="vacant-name">${n}</span>`:n}
+function coTypeBadge(co){const t=coType(co);const[tc,bg]=CO_TYPE_COLORS[t];return`<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;background:${bg};color:${tc}">${t}</span>`}
+
+/* Auto notify: end date − 40 days */
+function autoNotify(endId, notifyId){
+  const v=document.getElementById(endId).value;
+  if(!v||v==='2099-12-31'){document.getElementById(notifyId).value='';return}
+  const d=new Date(v);d.setDate(d.getDate()-40);
+  document.getElementById(notifyId).value=d.toISOString().slice(0,10);
+}
+
+/* Dashboard helpers */
+function makeDash(src){
+  const byRole={};src.forEach(r=>{byRole[r.role]=(byRole[r.role]||0)+1});
+  const vacant=src.filter(r=>r.qaName.toLowerCase().startsWith('vacant')).length;
+  const perm=src.filter(r=>r.contractEndDate==='2099-12-31').length;
+  const exp60=src.filter(r=>{if(!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;const d=(new Date(r.contractEndDate)-new Date())/86400000;return d>=0&&d<=60}).length;
+  const lotuss=src.filter(r=>r.osCompany.toLowerCase()==='lotuss').length;
+  const lotussOS=src.filter(r=>r.osCompany.toLowerCase()==='lotuss-os').length;
+  const ms=src.filter(r=>coType(r.osCompany)==='MS').length;
+  return{total:src.length,byRole,vacant,perm,exp60,lotuss,lotussOS,ms};
+}
+function renderDash(el,d){
+  el.innerHTML=`
+    <div class="dc navy"><div class="dc-n">${d.total}</div><div class="dc-l">Total HC</div></div>
+    <div class="dc"><div class="dc-n">${d.byRole['QA Lead']||0}</div><div class="dc-l">QA Lead</div></div>
+    <div class="dc teal"><div class="dc-n">${(d.byRole['Sr.Software QA']||0)+(d.byRole['Sr.Manager']||0)}</div><div class="dc-l">Senior QA</div></div>
+    <div class="dc green"><div class="dc-n">${d.byRole['Software QA']||0}</div><div class="dc-l">Software QA</div></div>
+    <div class="dc ${d.vacant?'alert':'green'}"><div class="dc-n">${d.vacant}</div><div class="dc-l">Vacant</div></div>
+    <div class="dc"><div class="dc-n">${d.lotuss}</div><div class="dc-l">Lotuss</div></div>
+    <div class="dc teal"><div class="dc-n">${d.lotussOS}</div><div class="dc-l">Lotuss OS</div></div>
+    <div class="dc gold"><div class="dc-n">${d.ms}</div><div class="dc-l">MS (Outsource)</div></div>
+    <div class="dc ${d.exp60?'alert':'green'}"><div class="dc-n">${d.exp60}</div><div class="dc-l">Expiring ≤60d</div></div>`;
+}
+function renderRoleBars(el,src){
+  const byRole={};src.forEach(r=>{byRole[r.role]=(byRole[r.role]||0)+1});
+  const total=src.length;
+  const items=Object.entries(byRole).sort((a,b)=>b[1]-a[1]).map(([role,cnt])=>{
+    const pct=total?Math.round(cnt/total*100):0;
+    const col=ROLE_COLORS[role]||'#90a4ae';
+    return`<div class="rbar-item"><div class="rbar-dot" style="background:${col}"></div>
+      <span>${role}</span><span class="rbar-val">${cnt}</span><span style="color:var(--text3);font-size:10px">(${pct}%)</span></div>`;
+  }).join('');
+  el.innerHTML=`<span class="rbar-label">By Role:</span><div class="rbar-group">${items}</div>`;
+}
+
+/* INIT */
+function init(){
+  // populate all filter selects
+  const sels=[document.getElementById('fstream'),document.getElementById('r1stream'),
+    document.getElementById('r2stream'),document.getElementById('r3stream'),document.getElementById('r4stream')];
+  STREAMS.forEach(s=>{sels.forEach(el=>{const o=document.createElement('option');o.value=o.textContent=s;el.appendChild(o)})});
+  const fr=document.getElementById('frole');
+  ROLES.forEach(r=>{const o=document.createElement('option');o.value=o.textContent=r;fr.appendChild(o)});
+  const fl=document.getElementById('fqlead');
+  LEADS.forEach(l=>{const o=document.createElement('option');o.value=o.textContent=l;fl.appendChild(o)});
+  document.getElementById('m-stream').innerHTML='<option value="">Select…</option>'+STREAMS.map(s=>`<option>${s}</option>`).join('');
+  document.getElementById('m-role').innerHTML='<option value="">Select…</option>'+ROLES.map(r=>`<option>${r}</option>`).join('');
+  document.getElementById('m-co').innerHTML='<option value="">Select…</option>'+COS.map(c=>`<option>${c}</option>`).join('');
+  renderStatStrip();renderTable();renderR1();renderR2();renderR3();renderR4();renderDataCheck();
+}
+
+/* STAT STRIP */
+function renderStatStrip(){
+  const cur=document.getElementById('fstream').value;
+  document.getElementById('stat-strip').innerHTML=STREAMS.map(s=>{
+    const cnt=DATA.filter(r=>r.stream===s).length;
+    return`<div class="stat ${cur===s?'sel':''}" onclick="tfilt('${s}')" title="${s}">
+      <div class="stat-n">${cnt}</div><div class="stat-l">${s.length>18?s.slice(0,16)+'…':s}</div></div>`;
+  }).join('');
+}
+function tfilt(s){const el=document.getElementById('fstream');el.value=el.value===s?'':s;renderTable();renderStatStrip()}
+
+/* MAIN TABLE */
+function renderTable(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  const fs=document.getElementById('fstream').value;
+  const fst=document.getElementById('fstatus').value;
+  const fr=document.getElementById('frole').value;
+  const fl=document.getElementById('fqlead').value;
+  const frt=document.getElementById('frtype').value;
+  const rows=DATA.filter(r=>{
+    const ms=!q||(r.qaName+r.stream+r.squad+r.squadLead+r.osCompany).toLowerCase().includes(q);
+    return ms&&(!fs||r.stream===fs)&&(!fst||r.empStatus===fst)&&(!fr||r.role===fr)&&(!fl||r.squadLead===fl)&&(!frt||coType(r.osCompany)===frt);
+  });
+  document.getElementById('rec-count').textContent=`${rows.length} of ${DATA.length} members`;
+  const tb=document.getElementById('tbl-body');
+  if(!rows.length){tb.innerHTML=`<tr class="no-data"><td colspan="14">No records found.</td></tr>`;return}
+  tb.innerHTML=rows.map((r,i)=>editingId===r.id?editRowHTML(r,i+1):`<tr>
+    <td style="color:var(--text3);font-size:11px">${i+1}</td>
+    <td>${stag(r.stream)}</td>
+    <td style="font-weight:600;white-space:nowrap">${r.squad}</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)" title="${r.squadDefinition||''}">${r.squadDefinition||'—'}</td>
+    <td style="white-space:nowrap">${r.squadLead||'—'}</td>
+    <td>${qaName(r.qaName)}</td>
+    <td><span class="role-tag">${r.role||'—'}</span></td>
+    <td><span style="font-size:11px">${r.osCompany||'—'}</span> ${coTypeBadge(r.osCompany)}</td>
+    <td>${sbadge(r.empStatus)}</td>
+    <td style="font-size:11px">${r.contractStartDate||'<span style="color:#ccd8e8">—</span>'}</td>
+    <td>${fd(r.contractEndDate)}</td>
+    <td>${nb(r.notifyExtendDate)}</td>
+    <td style="text-align:center"><input type="checkbox" ${r.probation?'checked':''} disabled style="width:14px;height:14px"></td>
+    <td><div class="actions">
+      <button class="btn btn-ghost btn-sm" onclick="startEdit(${r.id})">✏️ Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="delRow(${r.id})">Del</button>
+    </div></td>
+  </tr>`).join('');
+  renderStatStrip();
+}
+
+function editRowHTML(r,i){
+  const so=STREAMS.map(s=>`<option ${s===r.stream?'selected':''}>${s}</option>`).join('');
+  const ro=ROLES.map(s=>`<option ${s===r.role?'selected':''}>${s}</option>`).join('');
+  const co=COS.map(s=>`<option ${s===r.osCompany?'selected':''}>${s}</option>`).join('');
+  const eEnd=r.contractEndDate&&r.contractEndDate!=='2099-12-31'?r.contractEndDate:'';
+  return`<tr class="edit-row">
+    <td style="color:var(--text3)">${i}</td>
+    <td><select class="isel" id="e-stream"><option value=""></option>${so}</select></td>
+    <td><input class="iinput" id="e-squad" value="${(r.squad||'').replace(/"/g,'&quot;')}"></td>
+    <td><input class="iinput" id="e-def" value="${(r.squadDefinition||'').replace(/"/g,'&quot;')}"></td>
+    <td><input class="iinput" id="e-lead" value="${(r.squadLead||'').replace(/"/g,'&quot;')}"></td>
+    <td><input class="iinput" id="e-qa" value="${r.qaName.replace(/"/g,'&quot;')}" style="font-weight:700"></td>
+    <td><select class="isel" id="e-role"><option value=""></option>${ro}</select></td>
+    <td><select class="isel" id="e-co"><option value=""></option>${co}</select></td>
+    <td><select class="isel" id="e-status">
+      <option ${r.empStatus==='Active'?'selected':''}>Active</option>
+      <option ${r.empStatus==='Inactive'?'selected':''}>Inactive</option>
+      <option ${r.empStatus==='Probation'?'selected':''}>Probation</option></select></td>
+    <td><input class="iinput" type="date" id="e-start" value="${r.contractStartDate||''}"></td>
+    <td><input class="iinput" type="date" id="e-end" value="${eEnd}" oninput="autoNotify('e-end','e-notify')"></td>
+    <td><input class="iinput" type="date" id="e-notify" value="${r.notifyExtendDate||''}"></td>
+    <td style="text-align:center"><input type="checkbox" id="e-prob" ${r.probation?'checked':''} style="width:14px;height:14px"></td>
+    <td><div class="actions">
+      <button class="btn btn-success btn-sm" onclick="saveEdit(${r.id})">✓ Save</button>
+      <button class="btn btn-ghost btn-sm" onclick="cancelEdit()">✕</button>
+    </div></td>
+  </tr>`;
+}
+function startEdit(id){editingId=id;renderTable()}
+function cancelEdit(){editingId=null;renderTable()}
+function saveEdit(id){
+  const g=x=>document.getElementById(x);
+  DATA=DATA.map(r=>r.id!==id?r:{...r,stream:g('e-stream').value,squad:g('e-squad').value,
+    squadDefinition:g('e-def').value,squadLead:g('e-lead').value,qaName:g('e-qa').value,
+    role:g('e-role').value,osCompany:g('e-co').value,empStatus:g('e-status').value,
+    contractStartDate:g('e-start').value,contractEndDate:g('e-end').value,
+    notifyExtendDate:g('e-notify').value,probation:g('e-prob').checked});
+  editingId=null;renderTable();
+}
+function delRow(id){if(confirm('Delete this resource?')){DATA=DATA.filter(r=>r.id!==id);renderTable()}}
+
+function openAdd(){
+  ['m-stream','m-squad','m-def','m-lead','m-qa','m-start','m-end','m-notify'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-role').value='';document.getElementById('m-co').value='';
+  document.getElementById('m-status').value='Active';document.getElementById('m-prob').checked=false;
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-bg').classList.remove('open')}
+function saveModal(){
+  const g=id=>document.getElementById(id).value;
+  if(!g('m-qa')||!g('m-stream')){alert('Stream and QA Name are required.');return}
+  DATA.push({id:nextId++,stream:g('m-stream'),squad:g('m-squad'),squadDefinition:g('m-def'),
+    squadLead:g('m-lead'),qaName:g('m-qa'),role:g('m-role'),osCompany:g('m-co'),
+    empStatus:g('m-status'),contractStartDate:g('m-start'),contractEndDate:g('m-end'),
+    notifyExtendDate:g('m-notify'),probation:document.getElementById('m-prob').checked,_origStream:''});
+  closeModal();renderTable();
+}
+document.getElementById('modal-bg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal()});
+
+function showPage(pg,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function showRpt(r,btn){
+  document.querySelectorAll('.rpanel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('rpt-'+r).classList.add('active');
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ══ R1 ══ */
+function renderR1(){
+  const st=document.getElementById('r1status').value;
+  const ss=document.getElementById('r1stream').value;
+  let src=DATA.filter(r=>(!st||r.empStatus===st)&&(!ss||r.stream===ss));
+  renderDash(document.getElementById('r1dash'),makeDash(src));
+  renderRoleBars(document.getElementById('r1rolebars'),src);
+  document.getElementById('r1total').innerHTML=`Showing <strong style="color:var(--blue)">${src.length}</strong> members`;
+  const streams=[...new Set(src.map(r=>r.stream))].sort();
+  let html='',grand=0,grandVacant=0;
+  streams.forEach(stream=>{
+    const sd=src.filter(r=>r.stream===stream);
+    const squads=[...new Set(sd.map(r=>r.squad))].sort();
+    grand+=sd.length;grandVacant+=sd.filter(r=>r.qaName.toLowerCase().startsWith('vacant')).length;
+    squads.forEach((squad,si)=>{
+      const qd=sd.filter(r=>r.squad===squad);
+      const vacCnt=qd.filter(r=>r.qaName.toLowerCase().startsWith('vacant')).length;
+      const def=(qd[0]?.squadDefinition||'').replace(/&/g,'&amp;');
+      html+=`<tr>
+        ${si===0?`<td class="l" rowspan="${squads.length}" style="background:var(--blue-pale);font-weight:800;color:var(--blue);vertical-align:top;padding-top:10px">${stream}<br><span style="font-weight:400;color:var(--text3);font-size:10px">Total: ${sd.length}</span></td>`:''}
+        <td class="l">${squad}</td>
+        <td class="l" style="color:var(--text2);font-size:11px">${def||'—'}</td>
+        <td class="${qd.length?'nval':'nzero'}">${qd.length}</td>
+        <td style="color:${vacCnt?'#c62828':'#ccd8e8'};font-weight:${vacCnt?700:400}">${vacCnt||''}</td>
+      </tr>`;
+    });
+  });
+  html+=`<tr class="gtrow"><td class="l" colspan="3"><strong>Grand Total</strong></td><td><strong>${grand}</strong></td><td style="color:#c62828;font-weight:800">${grandVacant||''}</td></tr>`;
+  document.getElementById('r1body').innerHTML=html;
+}
+
+/* ══ R2 ══ */
+function renderR2(){
+  const yr=parseInt(document.getElementById('r2year').value);
+  const mf=document.getElementById('r2month').value;
+  const ss=document.getElementById('r2stream').value;
+  let src=DATA.filter(r=>{
+    if(!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;
+    const d=new Date(r.contractEndDate);
+    return d.getFullYear()===yr&&(mf===''||d.getMonth()===parseInt(mf))&&(!ss||r.stream===ss);
+  });
+  renderDash(document.getElementById('r2dash'),makeDash(src));
+  renderRoleBars(document.getElementById('r2rolebars'),src);
+  const cols=mf!==''?[parseInt(mf)]:[...Array(12).keys()];
+  const streams=[...new Set(src.map(r=>r.stream))].sort();
+  const gr=Array(12).fill(0);
+  let rows='';
+  streams.forEach(stream=>{
+    const sd=src.filter(r=>r.stream===stream);
+    [...new Set(sd.map(r=>r.squad))].sort().forEach(squad=>{
+      const qd=sd.filter(r=>r.squad===squad);
+      const def=(qd[0]?.squadDefinition||'').replace(/&/g,'&amp;');
+      const mths=Array(12).fill(0);
+      qd.forEach(r=>{const m=new Date(r.contractEndDate).getMonth();mths[m]++;gr[m]++});
+      const tot=cols.reduce((a,m)=>a+mths[m],0);
+      rows+=`<tr><td class="l">${stag(stream)}</td>
+        <td class="l"><div style="font-weight:700">${squad}</div><div style="font-size:10px;color:var(--text2)">${def}</div></td>
+        ${cols.map(m=>`<td class="${mths[m]?'nval':'nzero'}">${mths[m]||''}</td>`).join('')}
+        <td class="nval">${tot}</td></tr>`;
+    });
+  });
+  if(!rows)rows=`<tr><td colspan="${cols.length+3}" style="text-align:center;padding:30px;color:var(--text3)">No expiries for this selection.</td></tr>`;
+  else{const gt=cols.reduce((a,m)=>a+gr[m],0);rows+=`<tr class="gtrow"><td class="l" colspan="2"><strong>Grand Total</strong></td>${cols.map(m=>`<td>${gr[m]||''}</td>`).join('')}<td>${gt}</td></tr>`;}
+  document.getElementById('r2wrap').innerHTML=`<table class="rtbl"><thead><tr>
+    <th class="l" style="min-width:130px">Stream</th>
+    <th class="l" style="min-width:200px">Squad / Definition</th>
+    ${cols.map(m=>`<th>${MONTHS[m]}</th>`).join('')}<th>Total</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ══ R3 ══ */
+function renderR3(){
+  const yr=parseInt(document.getElementById('r3year').value);
+  const mf=document.getElementById('r3month').value;
+  const ss=document.getElementById('r3stream').value;
+  let src=DATA.filter(r=>{
+    if(!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;
+    const d=new Date(r.contractEndDate);
+    return d.getFullYear()===yr&&(mf===''||d.getMonth()===parseInt(mf))&&(!ss||r.stream===ss);
+  });
+  renderDash(document.getElementById('r3dash'),makeDash(src));
+  renderRoleBars(document.getElementById('r3rolebars'),src);
+  const cols=mf!==''?[parseInt(mf)]:[...Array(12).keys()];
+  const streams=[...new Set(src.map(r=>r.stream))].sort();
+  let rows='';
+  streams.forEach(stream=>{
+    src.filter(r=>r.stream===stream).forEach(qa=>{
+      const m=new Date(qa.contractEndDate).getMonth();
+      if(!cols.includes(m))return;
+      const def=(qa.squadDefinition||'').replace(/&/g,'&amp;');
+      rows+=`<tr>
+        <td class="l">${stag(stream)}</td>
+        <td class="l"><div style="font-weight:700">${qa.squad}</div><div style="font-size:10px;color:var(--text2)">${def}</div></td>
+        <td style="font-weight:700;color:var(--blue)">${MONTHS[m]}</td>
+        <td class="l">${qaName(qa.qaName)}</td>
+        <td><span class="role-tag">${qa.role||'—'}</span></td>
+        <td>${qa.contractEndDate}</td>
+        <td>${nb(qa.notifyExtendDate)}</td></tr>`;
+    });
+  });
+  if(!rows)rows=`<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">No records for this selection.</td></tr>`;
+  document.getElementById('r3body').innerHTML=rows;
+}
+
+/* ══ R4: QA by Company Type ══ */
+function renderR4(){
+  const ss=document.getElementById('r4stream').value;
+  const st=document.getElementById('r4status').value;
+  let src=DATA.filter(r=>(!ss||r.stream===ss)&&(!st||r.empStatus===st));
+  renderDash(document.getElementById('r4dash'),makeDash(src));
+  renderRoleBars(document.getElementById('r4rolebars'),src);
+  document.getElementById('r4total').innerHTML=`Showing <strong style="color:var(--blue)">${src.length}</strong> members`;
+
+  // Company dashboard panels
+  const lotussData=src.filter(r=>r.osCompany.toLowerCase()==='lotuss');
+  const lotussOSData=src.filter(r=>r.osCompany.toLowerCase()==='lotuss-os');
+  const msData=src.filter(r=>coType(r.osCompany)==='MS');
+
+  function coBreakdown(arr, title, color, bg){
+    const byCo={};arr.forEach(r=>{byCo[r.osCompany]=(byCo[r.osCompany]||0)+1});
+    const byRole={};arr.forEach(r=>{byRole[r.role]=(byRole[r.role]||0)+1});
+    const maxCo=Math.max(...Object.values(byCo),1);
+    const coRows=Object.entries(byCo).sort((a,b)=>b[1]-a[1]).map(([co,cnt])=>`
+      <div class="co-item">
+        <span class="co-name">${co}</span>
+        <span class="co-cnt" style="color:${color}">${cnt}</span>
+      </div>
+      <div class="co-bar"><div class="co-bar-fill" style="width:${Math.round(cnt/maxCo*100)}%;background:${color}"></div></div>`).join('');
+    const roleRows=Object.entries(byRole).sort((a,b)=>b[1]-a[1]).map(([role,cnt])=>`
+      <div class="co-item"><span class="co-name" style="font-size:11px">${role}</span><span class="co-cnt" style="color:${color};font-size:12px">${cnt}</span></div>`).join('');
+    return`<div class="co-group">
+      <div class="co-title" style="border-bottom-color:${color}">${title} <span style="font-weight:400;color:var(--text3)">(${arr.length})</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div style="font-size:10px;font-weight:700;color:var(--text3);margin-bottom:6px;text-transform:uppercase">By Company</div>${coRows||'<div style="color:var(--text3);font-size:11px">—</div>'}</div>
+        <div><div style="font-size:10px;font-weight:700;color:var(--text3);margin-bottom:6px;text-transform:uppercase">By Role</div>${roleRows||'<div style="color:var(--text3);font-size:11px">—</div>'}</div>
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('r4codash').innerHTML=
+    coBreakdown(lotussData,'🏢 Lotuss (Internal)','#1565c0','#e3f0ff')+
+    coBreakdown(lotussOSData,'🔵 Lotuss OS','#00695c','#e0f2f1')+
+    coBreakdown(msData,'🟣 MS (Managed Service)','#6a1b9a','#f3e5f5');
+
+  // Detail table sorted by emp type
+  const sorted=[...src].sort((a,b)=>{
+    const to={Lotuss:0,'Lotuss OS':1,MS:2};
+    return (to[coType(a.osCompany)]||2)-(to[coType(b.osCompany)]||2)||a.stream.localeCompare(b.stream);
+  });
+  let rows='';let lastType='';
+  sorted.forEach(r=>{
+    const t=coType(r.osCompany);
+    if(t!==lastType){
+      const[tc,bg]=CO_TYPE_COLORS[t];
+      rows+=`<tr><td colspan="7" style="background:${bg};font-weight:800;color:${tc};padding:8px 12px;font-size:11px;letter-spacing:.5px;text-transform:uppercase">
+        ${t==='Lotuss'?'🏢':t==='Lotuss OS'?'🔵':'🟣'} ${t} — ${sorted.filter(x=>coType(x.osCompany)===t&&(!ss||x.stream===ss)&&(!st||x.empStatus===st)).length} members</td></tr>`;
+      lastType=t;
+    }
+    rows+=`<tr>
+      <td class="l">${stag(r.stream)}</td>
+      <td class="l" style="font-weight:600">${r.squad}</td>
+      <td class="l">${qaName(r.qaName)}</td>
+      <td style="font-weight:600">${r.osCompany}</td>
+      <td>${coTypeBadge(r.osCompany)}</td>
+      <td><span class="role-tag">${r.role||'—'}</span></td>
+      <td>${sbadge(r.empStatus)}</td>
+    </tr>`;
+  });
+  if(!rows)rows=`<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">No records.</td></tr>`;
+  document.getElementById('r4body').innerHTML=rows;
+}
+
+/* ══ DATA CHECK ══ */
+function renderDataCheck(){
+  const today=new Date();
+  const streamDiffs=RAW.filter(r=>r._origStream&&r._origStream!==r.stream&&r._origStream!=='nan');
+  const expired=RAW.filter(r=>{if(!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;return new Date(r.contractEndDate)<today});
+  const expSoon=RAW.filter(r=>{if(!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;const df=(new Date(r.contractEndDate)-today)/86400000;return df>=0&&df<=60});
+  const nOvd=RAW.filter(r=>{if(!r.notifyExtendDate||!r.contractEndDate||r.contractEndDate==='2099-12-31')return false;return new Date(r.notifyExtendDate)<today&&new Date(r.contractEndDate)>=today});
+  const vacants=RAW.filter(r=>r.qaName.toLowerCase().startsWith('vacant'));
+  const nc={};RAW.forEach(r=>{nc[r.qaName]=(nc[r.qaName]||0)+1});
+  const dupes=RAW.filter(r=>nc[r.qaName]>1);
+  const nodef=RAW.filter(r=>!r.squadDefinition||r.squadDefinition==='nan'||r.squadDefinition===r.squad);
+  const cIss=[];
+  RAW.forEach(r=>{
+    const c=r.osCompany.toLowerCase();
+    if(c==='lotuss'){
+      if(r.contractEndDate!=='2099-12-31')cIss.push({...r,issue:`Lotuss → expected Permanent, got "${r.contractEndDate||'empty'}"`});
+      if(r.contractStartDate)cIss.push({...r,issue:`Lotuss → contractStart should be empty, got "${r.contractStartDate}"`});
+    }else if(r.contractStartDate&&r.contractStartDate!=='2026-01-01'){
+      cIss.push({...r,issue:`${r.osCompany} → contractStart should be 2026-01-01, got "${r.contractStartDate}"`});
+    }
+  });
+  const bySt={};RAW.forEach(r=>{bySt[r.stream]=(bySt[r.stream]||0)+1});
+  const byRole={};RAW.forEach(r=>{byRole[r.role]=(byRole[r.role]||0)+1});
+  const byCo={};RAW.forEach(r=>{byCo[r.osCompany]=(byCo[r.osCompany]||0)+1});
+  const ti=cIss.length+expired.length,tw=expSoon.length+nOvd.length+vacants.length;
+
+  let html=`<div class="chk-section">
+    <div class="sum-grid">
+      <div class="sc sc-info"><div class="sn">${RAW.length}</div><div class="sl">Total Members</div></div>
+      <div class="sc ${ti?'sc-err':'sc-ok'}"><div class="sn">${ti}</div><div class="sl">Critical Issues</div></div>
+      <div class="sc ${tw?'sc-warn':'sc-ok'}"><div class="sn">${tw}</div><div class="sl">Warnings</div></div>
+      <div class="sc sc-warn"><div class="sn">${vacants.length}</div><div class="sl">Vacant</div></div>
+      <div class="sc ${expSoon.length?'sc-warn':'sc-ok'}"><div class="sn">${expSoon.length}</div><div class="sl">Expiring ≤60d</div></div>
+      <div class="sc ${expired.length?'sc-err':'sc-ok'}"><div class="sn">${expired.length}</div><div class="sl">Expired</div></div>
+    </div>
+  </div>`;
+
+  const stRows=Object.entries(bySt).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,n])=>`<tr><td>${stag(s)}</td><td style="text-align:center;font-weight:700;color:var(--blue)">${n}</td></tr>`).join('');
+  const roleRows=Object.entries(byRole).sort((a,b)=>b[1]-a[1]).map(([role,cnt])=>{
+    const col=ROLE_COLORS[role]||'#90a4ae';const pct=Math.round(cnt/RAW.length*100);
+    return`<tr><td><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:9px;height:9px;border-radius:50%;background:${col};display:inline-block"></span>${role}</span></td>
+      <td style="text-align:center;font-weight:700;color:${col}">${cnt}</td><td style="text-align:center;color:var(--text3)">${pct}%</td></tr>`;
+  }).join('');
+  const coRows=Object.entries(byCo).sort((a,b)=>b[1]-a[1]).map(([co,cnt])=>{
+    const t=coType(co);const[tc]=CO_TYPE_COLORS[t];
+    return`<tr><td style="font-weight:600">${co}</td><td>${coTypeBadge(co)}</td><td style="text-align:center;font-weight:700;color:${tc}">${cnt}</td></tr>`;
+  }).join('');
+
+  html+=`<div class="chk-section">
+    <div class="chk-hdr ok" onclick="tc('c-st')">📊 Headcount Summary
+      <span id="ar-c-st" class="arr open">▼</span></div>
+    <div class="chk-body open" id="c-st" style="display:flex;flex-wrap:wrap">
+      <div style="flex:1;min-width:240px;border-right:1px solid var(--border)">
+        <table class="chk-tbl"><thead><tr><th>Stream</th><th>Count</th></tr></thead><tbody>${stRows}
+        <tr style="background:#e3f0ff"><td><strong>Grand Total</strong></td><td style="text-align:center;font-weight:800;color:var(--blue)">${RAW.length}</td></tr>
+        </tbody></table></div>
+      <div style="flex:1;min-width:200px;border-right:1px solid var(--border)">
+        <table class="chk-tbl"><thead><tr><th>Role</th><th>Count</th><th>%</th></tr></thead><tbody>${roleRows}</tbody></table></div>
+      <div style="flex:1;min-width:200px">
+        <table class="chk-tbl"><thead><tr><th>Company</th><th>Type</th><th>Count</th></tr></thead><tbody>${coRows}</tbody></table></div>
+    </div></div>`;
+
+  function sec(id,label,data,cls,note,cols,rfn){
+    const cnt=data.length;const ico=cls==='err'?'❌':cls==='warn'?'⚠️':'✅';
+    const ao=cls!=='ok'&&cnt>0;
+    return`<div class="chk-section">
+      <div class="chk-hdr ${cls}" onclick="tc('${id}')">
+        ${ico} ${label}<span style="margin-left:8px;background:rgba(0,0,0,.1);padding:2px 9px;border-radius:10px;font-size:11px">${cnt}</span>
+        <span id="ar-${id}" class="arr ${ao?'open':''}">▼</span>
+      </div>
+      <div class="chk-body ${ao?'open':''}" id="${id}">
+        <div style="padding:10px 18px;font-size:11px;color:var(--text2);background:#fafbfd;border-bottom:1px solid var(--border)">${note}</div>
+        ${cnt?`<table class="chk-tbl"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${data.map(r=>`<tr>${rfn(r)}</tr>`).join('')}</tbody></table>`
+        :'<div style="padding:14px 18px;color:var(--green);font-size:12px">✅ No issues found</div>'}
+      </div></div>`;
+  }
+  html+=sec('c-ci','Contract Date Rule Issues',cIss,cIss.length?'err':'ok',
+    'Lotuss → contractEnd=Permanent + contractStart=empty. Other companies → contractStart=2026-01-01.',
+    ['#','QA Name','Company','Issue'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${r.osCompany}</td><td><span class="it-warn">${r.issue}</span></td>`);
+  html+=sec('c-exp','Expired Contracts',expired,expired.length?'err':'ok',
+    `Contracts already past today (${today.toISOString().slice(0,10)}).`,
+    ['#','QA Name','Stream','Squad','Company','End'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${stag(r.stream)}</td><td>${r.squad}</td><td>${r.osCompany}</td><td class="exp">${r.contractEndDate}</td>`);
+  html+=sec('c-soon','Expiring Within 60 Days',expSoon,expSoon.length?'warn':'ok',
+    'Renew or extend these contracts soon.',
+    ['#','QA Name','Stream','Squad','Company','End','Notify','Days'],
+    r=>{const d=Math.round((new Date(r.contractEndDate)-today)/86400000);
+      return`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${stag(r.stream)}</td><td>${r.squad}</td><td>${r.osCompany}</td>
+        <td style="font-weight:700;color:var(--orange)">${r.contractEndDate}</td><td>${nb(r.notifyExtendDate)}</td>
+        <td><span class="it-${d<=30?'warn':'info'}">${d}d</span></td>`});
+  html+=sec('c-nov','Notify Overdue (Contract Active)',nOvd,nOvd.length?'warn':'ok',
+    'Notify date passed but contract still active.',
+    ['#','QA Name','Stream','Squad','Company','Notify','End'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${stag(r.stream)}</td><td>${r.squad}</td><td>${r.osCompany}</td>
+      <td><span class="notify-badge nb-red">${r.notifyExtendDate}</span></td><td>${r.contractEndDate}</td>`);
+  html+=sec('c-vac','Vacant Positions',vacants,'warn',
+    'Positions starting with "Vacant" — open headcount.',
+    ['#','QA Name','Stream','Squad','Company','End'],
+    r=>`<td>${r.id}</td><td class="vacant-name">${r.qaName}</td><td>${stag(r.stream)}</td><td>${r.squad}</td><td>${r.osCompany}</td><td>${r.contractEndDate||'—'}</td>`);
+  html+=sec('c-dup','Duplicate QA Names',dupes,dupes.length?'warn':'ok',
+    'Same name in multiple rows (may be intentional for QA Leads).',
+    ['#','QA Name','Stream','Squad','Role','Company'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${stag(r.stream)}</td><td>${r.squad}</td>
+      <td><span class="role-tag">${r.role||'—'}</span></td><td>${r.osCompany}</td>`);
+  html+=sec('c-sm','Stream Mapping Changes',streamDiffs,'warn',
+    'Records where original Stream ≠ To-Be Stream — expected for re-org.',
+    ['#','QA Name','Squad','Original','To-Be','Company'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${r.squad}</td>
+      <td style="color:#c62828">${r._origStream}</td><td>${stag(r.stream)}</td><td>${r.osCompany}</td>`);
+  html+=sec('c-nd','Missing Squad Definition',nodef,'warn',
+    'Squad definition is empty, "nan", or same as squad name.',
+    ['#','QA Name','Stream','Squad','Squad Definition'],
+    r=>`<td>${r.id}</td><td style="font-weight:700">${r.qaName}</td><td>${stag(r.stream)}</td>
+      <td>${r.squad}</td><td style="color:#c62828">${r.squadDefinition||'(empty)'}</td>`);
+  document.getElementById('check-content').innerHTML=html;
+}
+function tc(id){const e=document.getElementById(id),a=document.getElementById('ar-'+id);e.classList.toggle('open');a.classList.toggle('open')}
+init();
+</script>
+</body>
+</html>
